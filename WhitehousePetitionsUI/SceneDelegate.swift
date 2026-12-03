@@ -17,14 +17,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
         // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
         guard let _ = (scene as? UIWindowScene) else { return }
-        
-        // Storyboard has already created `window` and its root UITabBarController
-            if let tabBarController = window?.rootViewController as? UITabBarController {
-                let storyboard = UIStoryboard(name: "Main", bundle: nil)
-                let vc = storyboard.instantiateViewController(withIdentifier: "NavController")
-                vc.tabBarItem = UITabBarItem(tabBarSystemItem: .topRated, tag: 1)
-                tabBarController.viewControllers?.append(vc)
-            }
+
+        if let tabBarController = window?.rootViewController as? UITabBarController,
+           tabBarController.viewControllers?.contains(where: { $0.tabBarItem.tag == 1 }) == false {
+            let storyboard = UIStoryboard(name: "Main", bundle: nil)
+            let vc = storyboard.instantiateViewController(withIdentifier: "NavController")
+            vc.tabBarItem = UITabBarItem(tabBarSystemItem: .topRated, tag: 1)
+            tabBarController.viewControllers?.append(vc)
+        }
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
