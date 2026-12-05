@@ -140,21 +140,35 @@ class ViewController: UITableViewController {
     private func applyFilter(_ query: String) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         currentFilter = trimmed
+        let sourcePetitions = petitions
+        let baseTitle = defaultTitle
 
-        if trimmed.isEmpty {
-            filteredPetitions = petitions
-            navigationItem.title = defaultTitle
-            navigationItem.leftBarButtonItem?.title = "Filter"
-        } else {
-            filteredPetitions = petitions.filter {
-                $0.title.localizedCaseInsensitiveContains(trimmed)
-                    || $0.body.localizedCaseInsensitiveContains(trimmed)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let matchingPetitions: [Petition]
+            if trimmed.isEmpty {
+                matchingPetitions = sourcePetitions
+            } else {
+                matchingPetitions = sourcePetitions.filter {
+                    $0.title.localizedCaseInsensitiveContains(trimmed)
+                        || $0.body.localizedCaseInsensitiveContains(trimmed)
+                }
             }
-            navigationItem.title = "\"\(trimmed)\" (\(filteredPetitions.count))"
-            navigationItem.leftBarButtonItem?.title = "Filtered"
-        }
 
-        tableView.reloadData()
+            DispatchQueue.main.async {
+                guard let self, self.currentFilter == trimmed else { return }
+                self.filteredPetitions = matchingPetitions
+
+                if trimmed.isEmpty {
+                    self.navigationItem.title = baseTitle
+                    self.navigationItem.leftBarButtonItem?.title = "Filter"
+                } else {
+                    self.navigationItem.title = "\"\(trimmed)\" (\(matchingPetitions.count))"
+                    self.navigationItem.leftBarButtonItem?.title = "Filtered"
+                }
+
+                self.tableView.reloadData()
+            }
+        }
     }
 
     @objc func showError() {
