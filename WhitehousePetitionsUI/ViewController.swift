@@ -43,15 +43,32 @@ class ViewController: UITableViewController {
         }
         navigationItem.title = defaultTitle
 
-        if let url = URL(string: urlString) {
-            if let data = try? Data(contentsOf: url) {
-                parse(json: data)
-            } else {
-                showError()
-            }
-        } else {
-            showError()
+        // Previous DispatchQueue GCD approach:
+        // DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        //     if let url = URL(string: urlString),
+        //        let data = try? Data(contentsOf: url) {
+        //         DispatchQueue.main.async {
+        //             self?.parse(json: data)
+        //         }
+        //         return
+        //     }
+        //
+        //     DispatchQueue.main.async {
+        //         self?.showError()
+        //     }
+        // }
+
+        performSelector(inBackground: #selector(fetchJSON), with: urlString)
+    }
+
+    @objc nonisolated func fetchJSON(_ urlString: String) {
+        if let url = URL(string: urlString),
+           let data = try? Data(contentsOf: url) {
+            performSelector(onMainThread: #selector(parse(json:)), with: data, waitUntilDone: false)
+            return
         }
+
+        performSelector(onMainThread: #selector(showError), with: nil, waitUntilDone: false)
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
@@ -66,7 +83,7 @@ class ViewController: UITableViewController {
         return cell
     }
 
-    func parse(json: Data) {
+    @objc func parse(json: Data) {
         let decoder = JSONDecoder()
 
         if let jsonPetitions = try? decoder.decode(Petitions.self, from: json) {
@@ -140,7 +157,14 @@ class ViewController: UITableViewController {
         tableView.reloadData()
     }
 
-    func showError() {
+    @objc func showError() {
+        // Previous DispatchQueue main-thread wrapper:
+        // DispatchQueue.main.async {
+        //     let ac = UIAlertController(title: "Loading error", message: "There was a problem loading the feed; please check your connection and try again.", preferredStyle: .alert)
+        //     ac.addAction(UIAlertAction(title: "OK", style: .default))
+        //     self.present(ac, animated: true)
+        // }
+
         let ac = UIAlertController(title: "Loading error", message: "There was a problem loading the feed; please check your connection and try again.", preferredStyle: .alert)
         ac.addAction(UIAlertAction(title: "OK", style: .default))
         present(ac, animated: true)
